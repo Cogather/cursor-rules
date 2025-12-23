@@ -1,0 +1,1115 @@
+---
+alwaysApply: true
+---
+# python编码规范
+
+## 基本原则
+
+- 遵循 PEP 8编码规范
+- 代码应该简洁、可读、可维护、高质量
+
+## 文件格式规范
+
+### 文件编码和格式
+
+- **文件编码**: 所有 Python 文件必须使用 UTF-8 编码
+- **编码声明**: 文件开头添加编码声明（Python 3 可选，但推荐添加）
+
+```python
+# -*- coding: utf-8 -*-
+"""模块文档字符串"""
+
+import logging
+```
+
+- **文件末尾**: 确保文件以一个空行结尾
+- **行尾空格**: 不允许行尾有多余空格
+- **文件结构顺序**:
+  1. 文件编码声明（可选）
+  2. 模块文档字符串
+  3. `__all__` 声明（如有）
+  4. 导入语句（标准库 → 第三方库 → 本地模块）
+  5. 模块级常量
+  6. 类和函数定义
+
+```python
+# -*- coding: utf-8 -*-
+"""图数据库业务服务模块
+
+本模块提供图数据库查询和数据处理功能。
+"""
+
+__all__ = ["GraphService", "get_farmland_overview"]
+
+import logging
+from typing import Any, Dict, List, Optional
+
+from neo4j import Driver
+
+from ..utils.errors import ValidationError
+
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_TIMEOUT = 30
+MAX_RETRY_COUNT = 3
+
+
+class GraphService:
+    """图数据库业务服务类"""
+    pass
+```
+
+## 命名规范
+
+### 变量和函数命名
+
+- **变量名**：使用小写字母和下划线（snake_case）
+  - 好: `user_name`, `farmland_ids`, `date_start`, `alarm_count`
+  - 差: `userName`, `FarmlandIDs`, `dateStart`, `AlarmCount`
+
+- **函数名**：使用小写字母和下划线（snake_case），动词开头
+  - 好: `get_user_info()`, `calculate_total()`, `validate_params()`, `_execute_query()`
+  - 差: `getUserInfo()`, `CalculateTotal()`, `validateParams()`
+
+- **类名**：使用大驼峰命名（PascalCase）
+  - 好: `GraphService`, `AlarmManualService`, `ValidationError`
+  - 差: `graphService`, `alarm_manual_service`, `validationError`
+
+- **常量**：全大写字母加下划线
+  - 好: `MAX_RETRY_COUNT`, `DEFAULT_TIMEOUT`, `NEO4J_DATABASE`
+  - 差: `maxRetryCount`, `default_timeout`, `Neo4jDatabase`
+
+- **私有方法/变量**：使用单下划线前缀
+  - 好: `_execute_query()`, `_serialize()`, `_database`
+  - 差: `__execute_query()`, `execute_query_private()`
+
+### 模块和包命名
+
+- **包名**：使用小写字母，不使用下划线
+  - 好: `services`, `routes`, `utils`, `models`
+  - 差: `Services`, `route_handlers`, `Utilities`
+
+- **模块名**：使用小写字母和下划线，简短有意义
+  - 好: `graph_service.py`, `user_service.py`, `validators.py`
+  - 差: `GraphService.py`, `UserSrv.py`, `valid.py`
+
+### 避免不良命名
+
+- **避免单字符命名**：除了循环计数器（`i`, `j`, `k`）或坐标（`x`, `y`），不使用单字符变量名
+  - 好: `user_count`, `index`, `value`
+  - 差: `n`, `c`, `v`（除非是约定俗成的数学符号）
+
+```python
+# 好：清晰的变量名
+def calculate_average(numbers: list[float]) -> float:
+    """计算平均值"""
+    total = sum(numbers)
+    count = len(numbers)
+    return total / count if count > 0 else 0.0
+
+# 差：单字符变量名
+def calculate_average(nums):
+    t = sum(nums)
+    n = len(nums)
+    return t / n if n > 0 else 0.0
+
+# 可接受：循环计数器使用单字符
+for i in range(10):
+    for j in range(10):
+        matrix[i][j] = i * j
+```
+
+### 具体命名约定
+
+- **ID 相关**
+  - 单个: `user_id`, `alarm_id`, `farmland_id`
+  - 多个: `user_ids`, `alarm_ids`, `farmland_ids`（复数）
+  - 避免: `userId`, `alarm_ID`, `id_list`
+
+- **日期时间相关**
+  - 使用: `date_start`, `date_end`, `created_at`, `updated_at`
+  - 避免: `start_date`, `dateEnd`, `creation_date`
+
+- **集合类型**
+  - 列表: 使用复数 - `records`, `users`, `results`
+  - 字典: 使用 `_dict` 或 `_map` 后缀 - `user_dict`, `alarm_map`
+  - 集合: 使用 `_set` 后缀 - `user_id_set`
+
+- **布尔值**
+  - 使用 `is_`, `has_`, `can_`, `should_` 前缀
+  - 好: `is_active`, `has_permission`, `can_edit`, `should_retry`
+  - 差: `active`, `permission`, `editable`, `retry`
+
+- **数量相关**
+  - 使用 `_count` 后缀 - `user_count`, `retry_count`, `max_attempts`
+  - 避免: `num_users`, `user_number`, `users_num`
+
+## 代码格式规范
+
+### 行长度
+
+- **最大行长度**: 120 字符
+- **注释行**: 不超过 100 字符
+- 超长代码应该换行，使用括号或反斜杠
+
+```python
+# 好：使用括号自然换行
+result = some_function(
+    parameter1, parameter2, parameter3,
+    parameter4, parameter5
+)
+
+# 好：字典换行
+config = {
+    "neo4j_uri": "neo4j://localhost:7687",
+    "neo4j_user": "neo4j",
+    "neo4j_database": "neo4j",
+    "max_connection_pool_size": 50,
+}
+
+# 好：长字符串换行
+message = (
+    "This is a very long message that needs to be split "
+    "across multiple lines for better readability and maintenance"
+)
+
+# 好：长条件表达式换行
+if (user_data is not None 
+    and user_data.get("is_active")
+    and user_data.get("status") == "approved"
+    and len(user_data.get("permissions", [])) > 0):
+    process_user(user_data)
+
+# 差：单行超过 120 字符
+result = some_function(parameter1, parameter2, parameter3, parameter4, parameter5, parameter6, parameter7, parameter8)
+```
+
+### 缩进和空格
+
+- **缩进**: 使用 4 个空格（不使用 Tab）
+- **函数参数**: 垂直对齐或悬挂缩进
+
+```python
+# 好：垂直对齐
+def long_function_name(var_one, var_two,
+                       var_three, var_four):
+    pass
+
+# 好：悬挂缩进
+def long_function_name(
+    var_one, var_two,
+    var_three, var_four
+):
+    pass
+
+# 好：额外缩进以区分
+def long_function_name(
+        var_one, var_two,
+        var_three, var_four):
+    pass
+```
+
+- **运算符周围**: 使用空格
+
+```python
+# 好
+x = y + z
+result = a * b + c / d
+is_valid = (x > 0) and (y < 10)
+
+# 差
+x=y+z
+result=a*b+c/d
+is_valid=(x>0)and(y<10)
+```
+
+- **逗号后面**: 使用空格
+
+```python
+# 好
+items = [1, 2, 3, 4]
+func(a, b, c)
+
+# 差
+items = [1,2,3,4]
+func(a,b,c)
+```
+
+### 空行规范
+
+- **顶层函数和类定义**: 前后各两个空行
+- **类内方法定义**: 前后各一个空行
+- **函数内逻辑块**: 使用单个空行分隔
+
+```python
+import os
+import sys
+
+
+CONSTANT_VALUE = 100
+
+
+class MyClass:
+    """类定义前后两个空行"""
+    
+    def __init__(self):
+        """方法间一个空行"""
+        self.value = 0
+    
+    def method_one(self):
+        """方法间一个空行"""
+        pass
+    
+    def method_two(self):
+        # 逻辑块之间使用空行分隔
+        data = self._fetch_data()
+        
+        if data:
+            result = self._process_data(data)
+            return result
+        
+        return None
+
+
+def top_level_function():
+    """顶层函数前后两个空行"""
+    pass
+```
+
+### 导入规范
+
+- **导入顺序**: 标准库 → 第三方库 → 本地模块
+- **分组**: 每组之间空一行
+- **每行一个导入**: 除非是从同一模块导入多个
+- **禁止通配符导入**: 不使用 `from module import *`
+
+```python
+# 好：标准库
+import logging
+import os
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+# 第三方库
+from flask import Blueprint, request
+from neo4j import Driver
+
+# 本地模块
+from ..db.neo4j import get_neo4j_driver
+from ..services.graph_service import GraphService
+from ..utils.errors import ValidationError
+
+# 差：混乱的导入
+from flask import *  # 禁止通配符导入
+import logging, os, sys  # 不要在一行导入多个模块
+from ..db.neo4j import get_neo4j_driver
+from typing import Any, Dict, List, Optional
+from neo4j import Driver
+```
+
+- **使用 `__all__`**: 在模块中明确导出的公共 API
+
+```python
+"""模块文档字符串"""
+
+__all__ = [
+    "GraphService",
+    "get_farmland_overview",
+]
+```
+
+## 函数和方法规范
+
+### 函数长度
+
+- **推荐长度**: 不超过 50 行
+- **绝对上限**: 不超过 80 行
+- **原则**: 一个函数只做一件事，超过 50 行必须考虑拆分
+
+```python
+# 好：短小精悍
+def validate_user_id(user_id: str) -> bool:
+    """验证用户ID格式
+    
+    Args:
+        user_id: 用户ID字符串
+    
+    Returns:
+        bool: ID格式是否有效
+    """
+    if not user_id:
+        return False
+    return len(user_id) > 0 and user_id.isalnum()
+
+# 好：拆分为多个函数
+def process_user_data(user_id: str) -> Dict[str, Any]:
+    """处理用户数据
+    
+    Args:
+        user_id: 用户ID
+    
+    Returns:
+        包含用户信息和权限的字典
+    """
+    user = _fetch_user(user_id)
+    if not user:
+        return {}
+    
+    profile = _enrich_user_profile(user)
+    permissions = _get_user_permissions(user_id)
+    
+    return {
+        "user": profile,
+        "permissions": permissions,
+    }
+
+def _fetch_user(user_id: str) -> Optional[Dict]:
+    """获取用户基本信息（私有函数）"""
+    # ... 实现 ...
+    pass
+
+def _enrich_user_profile(user: Dict) -> Dict:
+    """丰富用户资料（私有函数）"""
+    # ... 实现 ...
+    pass
+
+def _get_user_permissions(user_id: str) -> List[str]:
+    """获取用户权限列表（私有函数）"""
+    # ... 实现 ...
+    pass
+```
+
+### 圈复杂度（Cyclomatic Complexity）
+
+- **推荐值**: ≤ 10（
+- **绝对上限**: 不超过 10（不允许超过）
+- **原则**: 减少分支和嵌套，提取复杂逻辑到独立函数
+
+```python
+# 差：圈复杂度高
+def process_data(data, flag1, flag2, flag3):
+    if flag1:
+        if flag2:
+            if flag3:
+                return "case1"
+            else:
+                return "case2"
+        else:
+            if flag3:
+                return "case3"
+            else:
+                return "case4"
+    else:
+        if flag2:
+            if flag3:
+                return "case5"
+            else:
+                return "case6"
+        else:
+            return "case7"
+
+# 好：降低圈复杂度（提前返回）
+def process_data(data: Dict, status: str) -> str:
+    """处理数据
+    
+    Args:
+        data: 数据字典
+        status: 状态字符串
+    
+    Returns:
+        处理结果
+    """
+    if not data:
+        return ""
+    
+    if status == "active":
+        return _handle_active_data(data)
+    
+    if status == "pending":
+        return _handle_pending_data(data)
+    
+    if status == "archived":
+        return _handle_archived_data(data)
+    
+    return _handle_default_data(data)
+
+# 更好：使用策略模式/字典映射
+def process_by_type(data_type: str, data: Dict) -> str:
+    """根据类型处理数据
+    
+    使用字典映射替代多重条件判断，降低圈复杂度
+    """
+    handlers = {
+        "type_a": _handle_type_a,
+        "type_b": _handle_type_b,
+        "type_c": _handle_type_c,
+    }
+    handler = handlers.get(data_type, _handle_default)
+    return handler(data)
+```
+
+### 嵌套层次
+
+- **最大嵌套**: 不超过 4 层
+- **推荐嵌套**: 不超过 3 层
+- **原则**: 使用提前返回、提取函数、逻辑反转减少嵌套
+
+```python
+# 差：嵌套过深（4层）
+def process_user(user_data):
+    if user_data:
+        if user_data.get("id"):
+            if user_data.get("status") == "active":
+                if user_data.get("permissions"):
+                    return True
+    return False
+
+# 好：提前返回，减少嵌套（守卫子句模式）
+def process_user(user_data: Optional[Dict]) -> bool:
+    """处理用户数据
+    
+    Args:
+        user_data: 用户数据字典
+    
+    Returns:
+        是否处理成功
+    """
+    if not user_data:
+        return False
+    
+    if not user_data.get("id"):
+        return False
+    
+    if user_data.get("status") != "active":
+        return False
+    
+    if not user_data.get("permissions"):
+        return False
+    
+    return True
+
+# 更好：清晰的验证逻辑
+def process_user(user_data: Optional[Dict]) -> bool:
+    """处理用户数据（使用链式条件判断）"""
+    return (
+        user_data is not None
+        and user_data.get("id")
+        and user_data.get("status") == "active"
+        and user_data.get("permissions")
+    )
+```
+
+### 函数参数
+
+- **参数数量**: 不超过 5 个
+- **超过 3 个参数**: 强烈建议使用数据类或字典封装
+- **关键字参数**: 为可选参数提供默认值
+- **参数顺序**: 必选参数 → 可选参数 → *args → **kwargs
+
+```python
+# 好：参数适中
+def get_users(
+    user_ids: list[str],
+    include_deleted: bool = False,
+    limit: int = 100,
+) -> list[Dict[str, Any]]:
+    """获取用户列表"""
+    pass
+
+# 好：使用数据类封装多个参数
+from dataclasses import dataclass
+
+@dataclass
+class QueryParams:
+    """查询参数数据类"""
+    user_ids: list[str]
+    date_start: Optional[datetime] = None
+    date_end: Optional[datetime] = None
+    include_deleted: bool = False
+    limit: int = 100
+
+def get_users(params: QueryParams) -> list[Dict[str, Any]]:
+    """使用参数对象获取用户列表"""
+    pass
+
+# 差：参数太多
+def get_users(user_ids, date_start, date_end, include_deleted, limit, offset, order_by, fields):
+    pass
+```
+
+## 类型提示规范
+
+### 必须使用类型提示
+
+- **所有公共函数**: 必须有完整的类型提示（强制要求）
+- **函数参数**: 标注参数类型
+- **返回值**: 标注返回类型（包括 None）
+- **复杂变量**: 复杂类型的变量应该标注
+
+```python
+# 好：完整的类型提示
+from typing import Any, Dict, List, Optional
+from datetime import datetime
+
+def get_user_info(
+    user_id: str,
+    include_profile: bool = False,
+) -> Optional[Dict[str, Any]]:
+    """获取用户信息
+    
+    Args:
+        user_id: 用户ID
+        include_profile: 是否包含详细资料
+    
+    Returns:
+        用户信息字典，未找到返回 None
+    """
+    pass
+
+def calculate_statistics(
+    data: list[Dict[str, Any]],
+    start_date: datetime,
+    end_date: datetime,
+) -> Dict[str, int]:
+    """计算统计数据
+    
+    Args:
+        data: 数据列表
+        start_date: 起始日期
+        end_date: 结束日期
+    
+    Returns:
+        统计结果字典
+    """
+    total: int = 0
+    count: int = 0
+    results: Dict[str, int] = {}
+    # ... 处理逻辑 ...
+    return results
+
+# 差：缺少类型提示（
+def get_user_info(user_id, include_profile=False):
+    pass
+```
+
+### 类型提示最佳实践
+
+```python
+# Python 3.10+ 使用新语法
+def process_items(items: list[str]) -> dict[str, int]:
+    """处理项目列表"""
+    pass
+
+# 使用 Optional 表示可能为 None
+def find_user(user_id: str) -> Optional[Dict[str, Any]]:
+    """查找用户，未找到返回 None"""
+    pass
+
+# 使用 Union 表示多种类型
+from typing import Union
+
+def parse_value(value: Union[str, int, float]) -> str:
+    """解析值为字符串"""
+    return str(value)
+
+# 使用 Callable 表示函数类型
+from typing import Callable
+
+def execute_callback(
+    callback: Callable[[str], int],
+    data: str
+) -> int:
+    """执行回调函数"""
+    return callback(data)
+
+# 使用 TypedDict 定义字典结构（推荐）
+from typing import TypedDict
+
+class UserData(TypedDict):
+    """用户数据类型定义"""
+    user_id: str
+    username: str
+    email: str
+    is_active: bool
+
+def get_user(user_id: str) -> UserData:
+    """获取用户数据"""
+    pass
+```
+
+## 注释和文档规范
+
+### 文档字符串（Docstring）- 强制要求
+
+- **所有公共函数/类/模块**: 必须有详细的文档字符串（强制）
+- **使用三引号**: 使用中文描述
+- **完整格式**: 包括功能描述、参数说明、返回值、异常说明
+
+```python
+# 好：完整的文档字符串
+def get_user_name(user_id: str) -> str:
+    """根据用户ID获取用户姓名
+    
+    Args:
+        user_id: 用户唯一标识符
+    
+    Returns:
+        用户姓名字符串
+    
+    Raises:
+        ValidationError: 当 user_id 为空或格式错误时
+        DatabaseError: 当数据库查询失败时
+    """
+    pass
+
+class GraphService:
+    """图数据库业务服务类
+    
+    提供 Neo4j 图数据库的查询和数据处理功能。
+    
+    Attributes:
+        _driver: Neo4j 驱动实例
+        _database: 数据库名称
+    
+    Example:
+        >>> driver = get_neo4j_driver()
+        >>> service = GraphService(driver, "neo4j")
+        >>> result = service.get_alarm_trace(["alarm-001"])
+    """
+    
+    def __init__(self, driver: Driver, database: str = "neo4j"):
+        """初始化图服务
+        
+        Args:
+            driver: Neo4j 驱动实例
+            database: 数据库名称，默认为 neo4j
+        """
+        self._driver = driver
+        self._database = database
+    
+    def get_alarm_trace(self, alarm_ids: list[str]) -> list[Dict[str, Any]]:
+        """查询告警追溯信息
+        
+        Args:
+            alarm_ids: 告警ID列表，不能为空
+        
+        Returns:
+            告警追溯信息列表，每个元素为包含告警详情的字典
+        
+        Raises:
+            ValidationError: 当 alarm_ids 为空列表时
+            DatabaseError: 当数据库查询失败时
+        """
+        pass
+
+# 差：缺少文档字符串或过于简单
+def get_user_name(user_id):
+    pass
+
+class GraphService:
+    def __init__(self, driver, database="neo4j"):
+        # 没有文档字符串
+        pass
+```
+
+### 行内注释
+
+- **使用 `#` 注释**: 说明复杂逻辑和非显而易见的代码
+- **注释在代码上方**: 单独一行，与代码同级缩进
+- **简洁准确**: 说明"为什么"而不是"是什么"
+- **及时更新**: 代码修改时同步更新注释
+
+```python
+# 好：说明为什么这样做
+# 使用批量查询避免 N+1 问题，提升性能
+user_ids = [record.get('userId') for record in records]
+user_names = get_user_names_batch(user_ids)
+
+# 将日期转换为 datetime 对象以进行时间范围查询
+date_start = datetime.strptime(date_str, "%Y-%m-%d")
+
+# 这里必须使用深拷贝，因为后续会修改嵌套对象
+result = copy.deepcopy(original_data)
+
+# 差：废话注释（显而易见的内容不需要注释）
+# 循环遍历 records
+for record in records:
+    # 设置 x 为 0
+    x = 0
+```
+
+### TODO 注释
+
+```python
+# TODO(zhangsan): 实现缓存机制以提高性能 - 2024-12-22
+# FIXME(lisi): 修复并发访问时的数据竞争问题 - 高优先级
+# NOTE: 这里的逻辑依赖于外部 API 的响应格式，API 版本 v2.1
+# HACK: 临时解决方案，等待上游修复后移除（预计 2025-01-15）
+# XXX: 此处实现有性能问题，需要重构
+```
+
+## 异常处理规范
+
+### 异常捕获
+
+- **具体异常**: 必须捕获具体的异常类型（强制）
+- **严禁裸 except**: 不使用 `except:` 或 `except Exception:`（除非有充分理由并注释说明）
+- **记录日志**: 捕获异常时必须记录详细日志
+- **异常链**: 使用 `raise ... from ...` 保留异常链
+
+```python
+# 好：具体的异常处理
+def parse_config(file_path: str) -> Dict[str, Any]:
+    """解析配置文件
+    
+    Args:
+        file_path: 配置文件路径
+    
+    Returns:
+        配置字典
+    
+    Raises:
+        FileNotFoundError: 配置文件不存在
+        yaml.YAMLError: YAML 格式错误
+    """
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+        return config
+    except FileNotFoundError as e:
+        logger.error(f"Config file not found - path: {file_path}")
+        return {}
+    except yaml.YAMLError as e:
+        logger.error(f"Failed to parse YAML - path: {file_path}, error: {e}")
+        raise ConfigError(f"Invalid YAML format in {file_path}") from e
+    except Exception as e:
+        # 只有在无法预知具体异常类型时才使用，必须有注释说明
+        logger.error(f"Unexpected error parsing config - path: {file_path}, error: {e}")
+        raise
+
+# 差：捕获所有异常
+def parse_config(file_path):
+    try:
+        with open(file_path, 'r') as f:
+            config = yaml.safe_load(f)
+        return config
+    except:  # 严禁使用裸 except
+        return {}
+```
+
+### 异常抛出
+
+- **使用自定义异常**: 不要抛出通用 Exception
+- **清晰的错误消息**: 包含足够的上下文信息
+- **异常层次**: 定义清晰的异常继承体系
+
+```python
+# 好：使用自定义异常
+from ..utils.errors import ValidationError
+
+def validate_user_id(user_id: str) -> None:
+    """验证用户ID
+    
+    Args:
+        user_id: 用户ID字符串
+    
+    Raises:
+        ValidationError: 当 user_id 无效时
+    """
+    if not user_id:
+        raise ValidationError("user_id is required")
+    
+    if not user_id.isalnum():
+        raise ValidationError(f"user_id contains invalid characters: {user_id}")
+    
+    if len(user_id) > 50:
+        raise ValidationError(f"user_id too long (max 50 characters): {len(user_id)}")
+
+# 差：抛出通用异常
+def validate_user_id(user_id):
+    if not user_id:
+        raise Exception("Invalid user_id")  # 错误消息不清晰
+```
+
+## 代码组织规范
+
+### 变量定义位置
+
+- **就近原则**: 在使用前定义，不要过早定义
+- **避免全局变量**: 使用函数参数、类属性或模块常量
+- **常量提取**: 将魔法数字和字符串提取为命名常量
+
+```python
+# 好：变量就近定义
+def process_data(data: list[Dict]) -> list[Dict]:
+    """处理数据"""
+    results = []
+    
+    for item in data:
+        # 在循环内定义临时变量
+        value = item.get('value', 0)
+        normalized_value = value / 100
+        results.append({'normalized': normalized_value})
+    
+    return results
+
+# 好：提取魔法数字为常量
+MAX_RETRY_COUNT = 3
+RETRY_DELAY_SECONDS = 5
+
+def retry_operation(operation: Callable) -> Any:
+    """重试操作"""
+    for attempt in range(MAX_RETRY_COUNT):
+        try:
+            return operation()
+        except TemporaryError:
+            if attempt < MAX_RETRY_COUNT - 1:
+                time.sleep(RETRY_DELAY_SECONDS)
+            else:
+                raise
+
+# 差：变量定义在函数开头但很晚才使用
+def process_data(data):
+    results = []
+    temp1 = None  # 过早定义
+    temp2 = None
+    count = 0
+    
+    # ... 很多代码 ...
+    
+    temp1 = something()  # 这里才用到
+
+# 差：使用魔法数字
+def retry_operation(operation):
+    for attempt in range(3):  # 魔法数字
+        try:
+            return operation()
+        except TemporaryError:
+            if attempt < 2:
+                time.sleep(5)  # 魔法数字
+```
+
+### 返回语句
+
+- **提前返回**: 优先处理边界情况并返回（守卫子句模式）
+- **避免深度嵌套**: 使用多个 return 而不是嵌套 if-else
+- **一致性**: 确保所有分支都有返回值
+
+```python
+# 好：提前返回（守卫子句模式）
+def get_user_status(user: Optional[Dict]) -> str:
+    """获取用户状态
+    
+    Args:
+        user: 用户数据字典
+    
+    Returns:
+        用户状态字符串
+    """
+    if not user:
+        return "unknown"
+    
+    if not user.get("is_active"):
+        return "inactive"
+    
+    if user.get("is_banned"):
+        return "banned"
+    
+    return "active"
+
+# 差：多层嵌套
+def get_user_status(user):
+    status = "unknown"
+    if user:
+        if user.get("is_active"):
+            if not user.get("is_banned"):
+                status = "active"
+            else:
+                status = "banned"
+        else:
+            status = "inactive"
+    return status
+```
+
+## 代码质量指标
+
+### 质量门禁标准
+
+- **圈复杂度**: ≤ 10（严格限制，不允许超过）
+- **函数长度**: ≤ 50 行（推荐），≤ 80 行（上限）
+- **参数数量**: ≤ 5 个
+- **嵌套层次**: ≤ 3 层（推荐），≤ 4 层（上限）
+- **代码重复率**: < 5%
+- **单元测试覆盖率**: > 80%（核心业务代码 > 90%）
+- **pylint 评分**: ≥ 8.0/10
+
+### 推荐使用的工具
+
+- **flake8**: 代码风格检查
+  - 行长度: 120 字符
+  - 忽略规则: E203, W503
+
+- **pylint**: 代码质量检查
+  - 最低评分: 8.0/10
+  - 圈复杂度检查: max-complexity=10
+
+- **black**: 自动格式化
+  - 行长度: 120
+
+- **mypy**: 类型检查（强制）
+  - 严格模式开启
+
+- **coverage**: 代码覆盖率
+  - 最低覆盖率: 80%
+
+### 配置示例
+
+```ini
+# setup.cfg 或 pyproject.toml
+[flake8]
+max-line-length = 120
+ignore = E203, W503
+exclude = .git,__pycache__,venv,.venv,build,dist
+
+[pylint]
+max-line-length = 120
+max-complexity = 10
+min-similarity-lines = 4
+max-args = 5
+max-locals = 15
+max-branches = 12
+max-statements = 50
+disable = C0111
+
+[mypy]
+python_version = 3.11
+strict = True
+warn_return_any = True
+warn_unused_configs = True
+
+[coverage:run]
+branch = True
+omit = 
+    */tests/*
+    */venv/*
+
+[coverage:report]
+fail_under = 80
+```
+
+## 性能和最佳实践
+
+### 避免常见反模式
+
+```python
+# 好：使用列表推导式（更高效）
+squares = [x**2 for x in range(10)]
+
+# 差：使用循环构建列表
+squares = []
+for x in range(10):
+    squares.append(x**2)
+
+# 好：使用 dict.get() 提供默认值
+value = data.get('key', default_value)
+
+# 差：使用 if-else 检查键
+if 'key' in data:
+    value = data['key']
+else:
+    value = default_value
+
+# 好：使用 with 语句管理资源
+with open('file.txt', 'r', encoding='utf-8') as f:
+    content = f.read()
+
+# 差：手动关闭文件
+f = open('file.txt', 'r')
+content = f.read()
+f.close()
+
+# 好：字符串拼接使用 f-string（Python 3.6+）
+message = f"User {user_name} has {count} items"
+
+# 差：字符串拼接使用 +（性能差）
+message = "User " + user_name + " has " + str(count) + " items"
+
+# 好：使用 join 拼接多个字符串
+result = " ".join([str(x) for x in items])
+
+# 差：循环拼接字符串（性能极差）
+result = ""
+for x in items:
+    result += str(x) + " "
+```
+
+### 避免 N+1 查询问题
+
+```python
+# 差：N+1 查询问题（严重性能问题）
+users = []
+for user_id in user_ids:
+    user = get_user(user_id)  # 每次都查询数据库
+    users.append(user)
+
+# 好：批量查询（一次性获取所有数据）
+users = get_users_batch(user_ids)  # 一次查询获取所有用户
+
+# 好：使用缓存减少数据库查询
+from functools import lru_cache
+
+@lru_cache(maxsize=1000)
+def get_user_cached(user_id: str) -> Optional[Dict]:
+    """获取用户信息（带缓存）"""
+    return get_user_from_db(user_id)
+```
+
+## 代码审查检查清单
+
+在提交代码前，必须检查以下项目：
+
+### 基本规范
+- [ ] 文件使用 UTF-8 编码
+- [ ] 文件末尾有一个空行
+- [ ] 所有函数都有完整的类型提示
+- [ ] 公共函数都有详细的文档字符串（含 Args/Returns/Raises）
+- [ ] 变量命名使用 snake_case
+- [ ] 类名使用 PascalCase
+- [ ] 常量使用 UPPER_SNAKE_CASE
+- [ ] 避免单字符变量名（除计数器外）
+
+### 格式规范
+- [ ] 单行代码不超过 120 字符
+- [ ] 使用 4 个空格缩进（不使用 Tab）
+- [ ] 导入语句按标准库、第三方库、本地模块分组
+- [ ] 顶层函数/类间有两个空行
+- [ ] 没有行尾空格
+
+### 质量指标
+- [ ] 函数长度不超过 50 行（最多 80 行）
+- [ ] 圈复杂度不超过 10（严格限制）
+- [ ] 嵌套层次不超过 3 层（最多 4 层）
+- [ ] 函数参数不超过 5 个
+- [ ] 没有魔法数字和魔法字符串（已提取为常量）
+
+### 异常和错误处理
+- [ ] 没有裸 except 语句
+- [ ] 异常捕获具体且有日志记录
+- [ ] 异常消息清晰包含上下文信息
+- [ ] 使用自定义异常而非通用 Exception
+
+### 代码质量
+- [ ] 没有代码重复（DRY 原则）
+- [ ] 使用 f-string 而不是 % 或 format()
+- [ ] 没有 TODO/FIXME（或已在 issue 中记录）
+- [ ] 日志记录适当（INFO/WARNING/ERROR/DEBUG）
+- [ ] 没有调试用的 print 语句
+- [ ] 单元测试覆盖率 ≥ 80%
+- [ ] pylint 评分 ≥ 8.0/10
+
+### 安全规范
+- [ ] 没有硬编码的密码、密钥、Token
+- [ ] 数据库查询使用参数化查询（防注入）
+- [ ] 输入参数经过验证
+- [ ] 敏感信息不记录在日志中

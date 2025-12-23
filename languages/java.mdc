@@ -1,0 +1,179 @@
+---
+alwaysApply: true
+---
+# Java 编码规范
+
+## 基本原则
+
+- 代码应当**清晰、可读、可维护**，优先可读性而非炫技写法
+- 保持单一职责，避免“大而全”的类/方法
+- **圈复杂度保持在 8 以内**；超过则拆分逻辑、提炼函数或引入策略/状态模式
+- 避免重复代码；公共逻辑应抽取为可复用的工具方法/组件
+
+## 文件结构与导入
+
+### 文件基础格式
+
+- 源文件编码使用 **UTF-8**
+- 文件以一个换行结尾；不保留行尾空格
+- 推荐的文件结构顺序：
+  1. 文件头注释（可选，例如版权/说明）
+  2. `package` 声明
+  3. `import`（按规则分组排序）
+  4. 顶层类型（类/接口/枚举）定义
+
+### package 与 import 规范
+
+- **package** 全小写，采用反向域名结构：`com.example.project.module`
+- import 分组建议：
+  - **静态导入**单独一组（可置于普通 import 之前或之后，团队统一即可）
+  - 普通 import 分组：JDK（`java.*` / `javax.*`）→ 第三方 → 项目内
+  - 组与组之间空一行
+- **禁止通配符导入**（`import xxx.*;`），避免命名冲突与可读性下降（静态导入同理，除非极少数确有收益且团队统一）
+- 禁止未使用 import，提交前应清理
+
+## 命名规范
+
+### 通用命名
+
+- 名称应准确表达含义，避免含糊：`data`、`temp`、`handle`、`process`（除非语境非常明确）
+- 避免不必要缩写；必要缩写应在团队内统一（例如 `DTO`、`VO`、`URL`）
+
+### 包/类/接口/枚举
+
+- **包名**：小写，单词间不使用下划线
+- **类名/枚举名**：`UpperCamelCase`，使用名词或名词短语：`OrderService`, `UserProfile`
+- **接口名**：`UpperCamelCase`，使用形容词或能力描述亦可：`Serializable`, `Cacheable`
+- **枚举常量**：`UPPER_SNAKE_CASE`：`PENDING_APPROVAL`
+
+### 方法/变量/常量
+
+- **方法名**：`lowerCamelCase`，以动词或动词短语开头：`createOrder`, `isValid`, `calculateTotal`
+- **变量名**：`lowerCamelCase`，避免单字符（循环计数器 `i/j/k` 等除外）
+- **常量**（`static final`）：`UPPER_SNAKE_CASE`
+- **布尔命名**：优先 `is/has/can/should`：`isEmpty`, `hasPermission`
+- **泛型类型参数**：单字母可接受并约定俗成：`T`, `E`, `K`, `V`, `R`
+
+## 代码格式
+
+### 缩进与换行
+
+- 使用 **4 个空格**缩进，禁止 Tab
+- 单行长度建议不超过 **120**（团队可统一阈值）
+- 链式调用/复杂表达式应主动换行，并保持对齐与可读性
+
+### 空格与括号
+
+- 关键字后加空格：`if (`、`for (`、`while (`
+- 二元运算符两侧加空格：`a + b`、`x == y`
+- 逗号后加空格：`foo(a, b, c)`
+
+### 大括号
+
+- `if/for/while/try/catch/finally` 等控制结构**必须使用大括号**，避免“悬挂 else”与后续修改引入缺陷：
+
+```java
+if (condition) {
+    doSomething();
+}
+```
+
+## 类设计与成员组织
+
+### 访问控制
+
+- 字段默认 **private**，避免暴露可变状态
+- 不要在类外（或子类）直接依赖父类的受保护成员；优先通过**清晰的公共/受保护方法**提供能力，降低继承耦合
+- 返回内部可变对象（数组、集合、Date 等）时应使用**防御性拷贝**或不可变视图
+
+### 成员排列建议（自上而下）
+
+1. 常量（`public static final` → `private static final`）
+2. 静态字段/静态初始化块
+3. 实例字段
+4. 构造方法
+5. 工厂方法（如有）
+6. 公共方法（API）
+7. 受保护方法
+8. 包可见方法
+9. 私有方法
+10. 内部类/枚举
+
+## 注释与文档
+
+- 公共 API（对外类/接口/方法）应提供 **Javadoc**，说明“做什么/为什么/边界条件”
+- 注释应解释意图与约束，避免复述代码本身
+- `TODO/FIXME` 需包含原因与负责人/时间点（团队可统一格式）
+
+## 日志
+
+- 使用统一日志门面与实现（例如 SLF4J 生态），**不要使用** `System.out.println` / `System.err.println`
+- 使用**参数化（懒插值）**，避免字符串拼接与 `String.format` 造成的无谓开销：
+
+```java
+logger.info("Create order: userId={}, orderId={}", userId, orderId);
+```
+
+- 异常日志要带堆栈：`logger.error("xxx failed", e);`
+- 合理选择日志级别：`debug/info/warn/error`；避免在高频路径打印过多 info
+
+## 异常处理
+
+- 捕获**最具体**的异常类型，避免 `catch (Exception e)`、`catch (Throwable t)`（除非框架入口处兜底并重新抛出/转换）
+- 禁止空 `catch`；若确需忽略，必须注释解释原因，并尽量记录必要信息
+- 不要在 `finally` 中 `return`/`throw` 覆盖原始异常
+- 优先使用 **try-with-resources** 关闭资源：
+
+```java
+try (InputStream in = Files.newInputStream(path)) {
+    // ...
+}
+```
+
+- 抛出异常时保留 cause：`throw new BizException("...", e);`
+- 业务异常与系统异常应分层：业务异常可提示用户；系统异常用于排查与告警
+
+## 判空与比较
+
+- 对外部输入（请求参数、配置、DB 结果）要做非空与边界校验
+- 字符串比较避免 NPE：
+  - 推荐：`"OK".equals(status)` 或 `Objects.equals(a, b)`
+- `BigDecimal` 比较使用 `compareTo`，不要用 `equals` 判断数值相等（`1.0` 与 `1.00` 的差异）
+
+## 集合与 Optional
+
+- 声明类型使用接口：`List`/`Map`/`Set`，避免直接暴露实现类
+- 预估容量时设置初始容量，减少扩容开销（例如 HashMap）
+- 返回集合优先返回**空集合**而非 `null`
+- `Optional`：
+  - 推荐用于**返回值**表达“可能缺失”
+  - 不建议作为字段、序列化模型字段或方法入参（除非团队明确约定）
+  - 禁止直接 `optional.get()`（除非先显式校验存在）；优先 `orElseGet`/`orElseThrow`
+
+## 并发与线程安全
+
+- 避免手动创建线程；优先使用线程池与并发工具（`ExecutorService`, `CompletableFuture` 等）
+- 明确共享状态与线程安全边界；能不共享就不共享
+- 锁对象应为 `private final`，避免锁暴露导致死锁/竞争
+- 使用 `TimeUnit` 表达时间单位，避免“毫秒/秒”混用：
+  - `TimeUnit.SECONDS.sleep(1);`
+- 关闭线程池/资源，避免泄漏；对阻塞队列与超时策略要有默认值与监控
+
+## 性能与资源
+
+- 循环拼接字符串使用 `StringBuilder`
+- 频繁创建对象的热点路径避免隐式装箱/拆箱
+- I/O 明确字符集：`StandardCharsets.UTF_8`
+- 金额/精度敏感计算使用 `BigDecimal`，并明确舍入模式
+
+## 安全与健壮性
+
+- 禁止在代码中硬编码密钥/令牌/密码
+- 拼接 SQL 必须参数化（PreparedStatement/ORM 参数绑定），避免注入
+- 外部输入（HTTP、消息、文件）需进行白名单校验与长度限制
+
+## 测试与可维护性
+
+- 公共逻辑应有单元测试覆盖；复杂分支逻辑重点覆盖边界与异常分支
+- 测试命名清晰表达场景与期望：`shouldReturnEmptyListWhenNoData()`
+- 将复杂逻辑拆分为可测试的小单元，避免在构造器/静态块中做重逻辑
